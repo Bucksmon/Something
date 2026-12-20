@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: bucks-reels-api-svc
+    runtime: docker
+    repo: https://github.com/Bucksmon/Something
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerCommand: pnpm start:api
+    plan: standard
+    region: frankfurt
+    healthCheckPath: /health
+    disk:
+      name: bucks-reels-media
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STORAGE_DIR
+        value: /var/data
+      - key: WEB_ORIGIN
+        value: https://bucksmon.github.io,http://localhost:5173
+      - key: MAX_UPLOAD_MB
+        value: "500"
+
+  - type: web
+    name: bucks-reels-mcp-svc
+    runtime: docker
+    repo: https://github.com/Bucksmon/Something
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerCommand: pnpm start:mcp
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: API_BASE_URL
+        fromService:
+          type: web
+          name: bucks-reels-api-svc
+          property: host
+      - key: MCP_BEARER_TOKEN
+        sync: false
