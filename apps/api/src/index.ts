@@ -12,7 +12,8 @@ import { generateRecipes } from "./recipes.js";
 import { renderVideo } from "./render.js";
 await ensureStorage();
 const app=express();
-app.use(cors({origin:process.env.WEB_ORIGIN??"http://localhost:5173"}));app.use(express.json({limit:"1mb"}));app.use(rateLimit({windowMs:60000,limit:120}));
+const allowedOrigins=(process.env.WEB_ORIGIN??"http://localhost:5173").split(",").map(origin=>origin.trim()).filter(Boolean);
+app.use(cors({origin:(origin,callback)=>callback(null,!origin||allowedOrigins.includes(origin))}));app.use(express.json({limit:"1mb"}));app.use(rateLimit({windowMs:60000,limit:120}));
 const max=Number(process.env.MAX_UPLOAD_MB??500)*1024*1024;
 const upload=multer({storage:multer.diskStorage({destination:async(_req,_file,cb)=>{await ensureStorage();cb(null,storagePath("uploads"));},filename:(_req,file,cb)=>cb(null,nanoid(12)+path.extname(file.originalname).toLowerCase())}),limits:{fileSize:max},fileFilter:(_req,file,cb)=>{const ok=["video/mp4","video/quicktime","video/webm"].includes(file.mimetype);cb(ok?null:new Error("Upload MP4, MOV or WebM."),ok);}});
 app.get("/health",(_req,res)=>res.json({ok:true}));
@@ -23,4 +24,4 @@ app.post("/api/projects/:id/generate",async(req,res)=>{const p=await getProject(
 app.get("/api/projects/:id/variations/:variationId/download",async(req,res)=>{const p=await getProject(req.params.id),v=p?.variations.find(x=>x.id===req.params.variationId);if(!v?.outputPath)return res.status(404).json({error:"Rendered video is not ready."});res.download(v.outputPath,`${v.title.replace(/[^a-z0-9-_]/gi,"-")}.mp4`);});
 app.get("/api/projects/:id/download-all",async(req,res)=>{const p=await getProject(req.params.id);if(!p)return res.status(404).json({error:"Project not found"});const ready=p.variations.filter(v=>v.outputPath);if(!ready.length)return res.status(404).json({error:"No completed videos yet."});res.attachment("bucks-reels-variations.zip");const zip=archiver("zip",{zlib:{level:5}});zip.on("error",e=>res.destroy(e));zip.pipe(res);for(const v of ready)zip.file(v.outputPath!,{name:v.title.replace(/[^a-z0-9-_]/gi,"-")+".mp4"});await zip.finalize();});
 app.use((error:unknown,_req:express.Request,res:express.Response,_next:express.NextFunction)=>res.status(400).json({error:error instanceof Error?error.message:"Request failed"}));
-app.listen(Number(process.env.API_PORT??4000),()=>console.log("Bucks Reels API ready"));
+app.listen(Number(process.env.PORT??process.env.API_PORT??4000),"0.0.0.0",()=>console.log("Bucks Reels API ready"));
