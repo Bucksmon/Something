@@ -1,0 +1,15 @@
+import "dotenv/config";
+import { createServer } from "node:http";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { z } from "zod";
+const api=(process.env.API_BASE_URL??"http://localhost:4000").replace(/\/$/,"");
+const token=process.env.MCP_BEARER_TOKEN;
+const mcp=new McpServer({name:"bucks-reels-studio",version:"0.1.0"});
+async function apiRequest(path:string,init?:RequestInit){const r=await fetch(api+path,init);const data=await r.json().catch(()=>({})) as Record<string,unknown>;if(!r.ok)throw new Error(String(data.error??`API returned ${r.status}`));return data;}
+mcp.tool("list_projects","List uploaded source videos and edit projects.",{},async()=>({content:[{type:"text",text:JSON.stringify(await apiRequest("/api/projects"),null,2)}]}));
+mcp.tool("get_project","Read render progress and variation status for a project.",{projectId:z.string()},async({projectId})=>({content:[{type:"text",text:JSON.stringify(await apiRequest("/api/projects/"+encodeURIComponent(projectId)),null,2)}]}));
+mcp.tool("generate_variations","Create between 5 and 20 edit variations and start rendering. Source footage is not overwritten.",{projectId:z.string(),count:z.number().int().min(5).max(20).default(10),format:z.enum(["9:16","16:9","1:1"]).default("9:16"),style:z.enum(["mixed","visual","captions","creative"]).default("mixed"),captionText:z.string().max(500).optional()},async({projectId,count,format,style,captionText})=>({content:[{type:"text",text:JSON.stringify(await apiRequest("/api/projects/"+encodeURIComponent(projectId)+"/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({count,format,style,captionText})}),null,2)}]}));
+mcp.tool("get_download_links","Get direct download links for all completed variations.",{projectId:z.string()},async({projectId})=>{const data=await apiRequest("/api/projects/"+encodeURIComponent(projectId)) as {project:{variations:Array<{id:string;title:string;status:string}>}};const links=data.project.variations.filter(v=>v.status==="completed").map(v=>({title:v.title,url:`${api}/api/projects/${projectId}/variations/${v.id}/download`}));return{content:[{type:"text",text:JSON.stringify({downloads:links,zip:`${api}/api/projects/${projectId}/download-all`},null,2)}]};});
+const http=createServer(async(req,res)=>{if(req.url==="/health"){res.writeHead(200,{"content-type":"application/json"});res.end('{"ok":true}');return;}if(req.url!=="/mcp"||req.method!=="POST"){res.writeHead(404);res.end("Not found");return;}if(!token||req.headers.authorization!==`Bearer ${token}`){res.writeHead(401);res.end("Unauthorized");return;}const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined});res.on("close",()=>{void transport.close();});try{await mcp.connect(transport);await transport.handleRequest(req,res);}catch(e){if(!res.headersSent){res.writeHead(500);res.end(e instanceof Error?e.message:"MCP error");}}});
+http.listen(Number(process.env.MCP_PORT??4100),()=>console.log("Bucks Reels MCP ready on /mcp"));
