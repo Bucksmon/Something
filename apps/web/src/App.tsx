@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from "react";
 import {ArrowDownToLine,ArrowUpRight,Check,Clapperboard,Clock3,FolderOpen,LoaderCircle,Play,Settings2,Sparkles,UploadCloud,Video,WandSparkles,X} from "lucide-react";
-const API="http://localhost:4000";
+const API=import.meta.env.VITE_API_URL || "http://localhost:4000";
 type Variant={id:string;title:string;hook?:string;status:string;format:string;speed:number;outputPath?:string;error?:string};
 type Project={id:string;originalName:string;status:string;createdAt:string;variations:Variant[]};
 export default function App(){
