@@ -1,12 +1,12 @@
 {
-  "name": "bucks-reels-studio",
-  "private": true,
-  "version": "0.1.0",
-  "packageManager": "pnpm@9.15.0",
-  "scripts": {
-    "dev": "pnpm --parallel --filter @bucks/web --filter @bucks/api --filter @bucks/mcp dev",
-    "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck"
+  "name":"bucks-reels-studio","private":true,"version":"0.1.0",
+  "packageManager":"pnpm@9.15.0",
+  "scripts":{
+    "dev":"pnpm --parallel --filter @bucks/web --filter @bucks/api --filter @bucks/mcp dev",
+    "build":"pnpm -r build",
+    "typecheck":"pnpm -r typecheck",
+    "start:api":"pnpm --filter @bucks/api start",
+    "start:mcp":"pnpm --filter @bucks/mcp start"
   },
-  "devDependencies": { "typescript": "^5.7.3", "tsx": "^4.19.2" }
+  "devDependencies":{"typescript":"^5.7.3","tsx":"^4.19.2"}
 }
