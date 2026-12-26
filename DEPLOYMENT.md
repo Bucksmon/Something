@@ -4,9 +4,9 @@ This repository is the only source of truth for Bucks Reels Studio.
 
 ## Frontend — GitHub Pages
 
-Expected URL: https://bucksmon.github.io/Something/
+Expected URL: https://FurqanNadir.github.io/Something/
 
-1. Open https://github.com/Bucksmon/Something/settings/pages.
+1. Open https://github.com/FurqanNadir/Something/settings/pages.
 2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
 3. Open the **Actions** tab and rerun the latest **Deploy frontend to GitHub Pages** workflow.
 4. Future pushes touching `apps/web/**`, `packages/shared/**`, the root package/workspace files, or the Pages workflow build and deploy automatically.
